@@ -1,0 +1,116 @@
+services:
+  gateway:
+    build:
+      context: ..
+      dockerfile: kpo_dz_3/gateway/Dockerfile
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      STORE_URL: http://file-storing-service:8081
+      ANALYSIS_URL: http://file-analysis-service:8082
+    depends_on:
+      file-storing-service:
+        condition: service_healthy
+      file-analysis-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8080/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 40s
+    networks:
+      - kpo-network
+
+  file-storing-service:
+    build:
+      context: ..
+      dockerfile: kpo_dz_3/file-storing-service/Dockerfile
+    restart: unless-stopped
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://store-db:5432/store
+      SPRING_DATASOURCE_USERNAME: store
+      SPRING_DATASOURCE_PASSWORD: store
+      STORE_STORAGE_DIR: /data/uploads
+    volumes:
+      - store_files:/data/uploads
+    depends_on:
+      store-db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8081/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 60s
+    networks:
+      - kpo-network
+
+  file-analysis-service:
+    build:
+      context: ..
+      dockerfile: kpo_dz_3/file-analysis-service/Dockerfile
+    restart: unless-stopped
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://analysis-db:5432/analysis
+      SPRING_DATASOURCE_USERNAME: analysis
+      SPRING_DATASOURCE_PASSWORD: analysis
+    depends_on:
+      analysis-db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8082/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 60s
+    networks:
+      - kpo-network
+
+  store-db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5433:5432"
+    environment:
+      POSTGRES_DB: store
+      POSTGRES_USER: store
+      POSTGRES_PASSWORD: store
+    volumes:
+      - store_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U store -d store"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks:
+      - kpo-network
+
+  analysis-db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5434:5432"
+    environment:
+      POSTGRES_DB: analysis
+      POSTGRES_USER: analysis
+      POSTGRES_PASSWORD: analysis
+    volumes:
+      - analysis_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U analysis -d analysis"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks:
+      - kpo-network
+
+networks:
+  kpo-network:
+    driver: bridge
+
+volumes:
+  store_files:
+  store_db_data:
+  analysis_db_data:

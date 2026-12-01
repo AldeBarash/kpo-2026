@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>ВышBuild: отчёты по заданию</title>
+    <style>
+        :root {
+          --bg: #f6f7f9; --card: #ffffff; --text: #1c2430; --muted: #5d6b7c;
+          --line: #e1e5ea; --accent: #2f5fd0;
+          --ok: #12703a; --ok-bg: #e3f5ea; --fail: #a3261f; --fail-bg: #fbe7e5;
+        }
+        @media (prefers-color-scheme: dark) {
+          :root {
+            --bg: #12161c; --card: #1b212a; --text: #e8ecf1; --muted: #98a4b3;
+            --line: #2b3440; --accent: #8aaaff;
+            --ok: #6fd49a; --ok-bg: #16301f; --fail: #ff9a92; --fail-bg: #3a1c1a;
+          }
+        }
+        * { box-sizing: border-box; }
+        body {
+          margin: 0; background: var(--bg); color: var(--text);
+          font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+          line-height: 1.5;
+        }
+        main { max-width: 960px; margin: 0 auto; padding: 24px 16px 48px; }
+        h1 { margin: 0 0 4px; font-size: 1.6rem; }
+        .muted { color: var(--muted); }
+        form { display: flex; flex-wrap: wrap; gap: 8px; margin: 20px 0; }
+        label { width: 100%; font-weight: 600; }
+        input {
+          flex: 1 1 220px; padding: 10px 12px; font: inherit; color: inherit;
+          background: var(--card); border: 1px solid var(--line); border-radius: 8px;
+        }
+        button {
+          padding: 10px 20px; font: inherit; font-weight: 600; color: #fff;
+          background: var(--accent); border: 0; border-radius: 8px; cursor: pointer;
+        }
+        button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+        #error {
+          padding: 12px 16px; margin-bottom: 16px; border-radius: 8px;
+          color: var(--fail); background: var(--fail-bg); border: 1px solid var(--fail);
+        }
+        #summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 16px; }
+        .tile {
+          padding: 16px; text-align: center; background: var(--card);
+          border: 1px solid var(--line); border-radius: 12px;
+        }
+        .tile.ok { background: var(--ok-bg); color: var(--ok); }
+        .tile.fail { background: var(--fail-bg); color: var(--fail); }
+        .tile-value { font-size: 2rem; font-weight: 700; }
+        .tile-label { font-size: 0.9rem; }
+        .table-wrap {
+          overflow-x: auto; background: var(--card);
+          border: 1px solid var(--line); border-radius: 12px;
+        }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 12px 16px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+        th { font-size: 0.85rem; color: var(--muted); }
+        tr:last-child td { border-bottom: 0; }
+        .badge { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 0.85rem; font-weight: 600; white-space: nowrap; }
+        .badge.ok { color: var(--ok); background: var(--ok-bg); }
+        .badge.fail { color: var(--fail); background: var(--fail-bg); }
+        summary { cursor: pointer; color: var(--accent); }
+        .checks { margin: 8px 0 0; padding-left: 20px; }
+        .checks li.ok { color: var(--ok); }
+        .checks li.fail { color: var(--fail); }
+        @media (max-width: 560px) { #summary { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+<main>
+    <h1>Отчёты о сборке</h1>
+    <p class="muted">Страница преподавателя: результаты проверки всех сдач по заданию.</p>
+
+    <form id="form">
+        <label for="assignment">Идентификатор задания</label>
+        <input id="assignment" type="text" value="HW-1" autocomplete="off">
+        <button type="submit">Показать</button>
+    </form>
+
+    <div id="error" role="alert" hidden></div>
+    <div id="summary" aria-live="polite"></div>
+    <div id="result" aria-live="polite"></div>
+</main>
+
+<script>
+    const form = document.getElementById('form');
+    const input = document.getElementById('assignment');
+    const errorBox = document.getElementById('error');
+    const summary = document.getElementById('summary');
+    const result = document.getElementById('result');
+
+    // Все данные кладём через textContent, а не innerHTML:
+    // имя студента приходит от пользователя, и разметку из него исполнять нельзя.
+    function el(tag, className, text) {
+      const node = document.createElement(tag);
+      if (className) {
+        node.className = className;
+      }
+      if (text !== undefined) {
+        node.textContent = text;
+      }
+      return node;
+    }
+
+    function clearOutput() {
+      errorBox.hidden = true;
+      summary.replaceChildren();
+      result.replaceChildren();
+    }
+
+    function showError(message) {
+      errorBox.textContent = message;
+      errorBox.hidden = false;
+    }
+
+    function tile(label, value, kind) {
+      const node = el('div', 'tile ' + kind);
+      node.append(el('div', 'tile-value', String(value)), el('div', 'tile-label', label));
+      return node;
+    }
+
+    function statusBadge(report) {
+      if (report.success) {
+        return el('span', 'badge ok', '✓ Успешно');
+      }
+      return el('span', 'badge fail', '✗ Ошибка');
+    }
+
+    function detailsCell(lines) {
+      const details = el('details');
+      details.append(el('summary', '', 'Проверки (' + lines.length + ')'));
+      const list = el('ul', 'checks');
+      for (const line of lines) {
+        const kind = line.startsWith('[OK]') ? 'ok' : 'fail';
+        list.append(el('li', kind, line));
+      }
+      details.append(list);
+      return details;
+    }
+
+    function formatTime(iso) {
+      return new Date(iso).toLocaleString('ru-RU');
+    }
+
+    function render(data) {
+      summary.append(
+        tile('Всего сдач', data.total, ''),
+        tile('Успешно', data.successful, 'ok'),
+        tile('С ошибками', data.failed, 'fail')
+      );
+      if (data.total === 0) {
+        result.append(el('p', 'muted', 'Для задания «' + data.assignmentId + '» пока нет сдач.'));
+        return;
+      }
+
+      const headRow = el('tr');
+      for (const title of ['Студент', 'Статус', 'Проверено', 'Детали']) {
+        headRow.append(el('th', '', title));
+      }
+      const thead = el('thead');
+      thead.append(headRow);
+
+      const tbody = el('tbody');
+      // Сервис отдаёт от старых к новым, а на странице удобнее сначала свежие.
+      for (const report of data.reports.slice().reverse()) {
+        const statusCell = el('td');
+        statusCell.append(statusBadge(report));
+        const detailsTd = el('td');
+        detailsTd.append(detailsCell(report.details));
+        const row = el('tr');
+        row.append(el('td', '', report.studentName), statusCell,
+                   el('td', '', formatTime(report.analyzedAt)), detailsTd);
+        tbody.append(row);
+      }
+
+      const table = el('table');
+      table.append(thead, tbody);
+      const wrap = el('div', 'table-wrap');
+      wrap.append(table);
+      result.append(wrap);
+    }
+
+    async function load(assignmentId) {
+      clearOutput();
+      try {
+        const response = await fetch('/assignments/' + encodeURIComponent(assignmentId) + '/reports');
+        const data = await response.json();
+        if (!response.ok) {
+          // Шлюз всегда отвечает ошибкой в формате {code, message, timestamp}
+          showError(data.code + ': ' + data.message);
+          return;
+        }
+        render(data);
+      } catch (e) {
+        showError('Не удалось получить ответ от шлюза. Он запущен?');
+      }
+    }
+
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const assignmentId = input.value.trim();
+      if (!assignmentId) {
+        clearOutput();
+        showError('Введите идентификатор задания.');
+        return;
+      }
+      history.replaceState(null, '', '?assignment=' + encodeURIComponent(assignmentId));
+      load(assignmentId);
+    });
+
+    // Ссылку вида /?assignment=HW-1 можно отправить коллеге: отчёт откроется сразу
+    const initial = new URLSearchParams(location.search).get('assignment');
+    if (initial) {
+      input.value = initial;
+      load(initial);
+    }
+</script>
+</body>
+</html>

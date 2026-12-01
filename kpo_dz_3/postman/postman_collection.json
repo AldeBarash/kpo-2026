@@ -1,0 +1,585 @@
+{
+  "info": {
+    "name": "kpo_dz_3: ВышBuild",
+    "description": "Коллекция для всех ключевых API шлюза (порт 8080). Система запускается командой docker compose up в папке kpo_dz_3. Файлы для запросов лежат в папке samples.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "assignmentId",
+      "value": "HW-1"
+    },
+    {
+      "key": "submissionId",
+      "value": ""
+    },
+    {
+      "key": "unknownId",
+      "value": "00000000-0000-0000-0000-000000000000"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Сдача и анализ",
+      "item": [
+        {
+          "name": "01 Сдать работу (успешный проект)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 201\", () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Отчёт SUCCESS\", () => pm.expect(body.report.status).to.eql(\"SUCCESS\"));",
+                  "pm.test(\"Флаг успеха true\", () => pm.expect(body.report.success).to.eql(true));",
+                  "pm.test(\"Четыре проверки в отчёте\", () => pm.expect(body.report.details.length).to.eql(4));",
+                  "pm.collectionVariables.set(\"submissionId\", pm.response.json().submission.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "studentName",
+                  "value": "Anna",
+                  "type": "text"
+                },
+                {
+                  "key": "assignmentId",
+                  "value": "{{assignmentId}}",
+                  "type": "text"
+                },
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "samples/good-project.zip"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/submissions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "submissions"
+              ]
+            },
+            "description": "Сохраняет файл в Store, затем Analyze проверяет его. Выберите файл samples/good-project.zip. Id сдачи запоминается в переменную submissionId."
+          }
+        },
+        {
+          "name": "02 Сдать работу (нет метода main)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 201\", () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Отчёт FAILED\", () => pm.expect(body.report.status).to.eql(\"FAILED\"));",
+                  "pm.test(\"Флаг успеха false\", () => pm.expect(body.report.success).to.eql(false));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "studentName",
+                  "value": "Boris",
+                  "type": "text"
+                },
+                {
+                  "key": "assignmentId",
+                  "value": "{{assignmentId}}",
+                  "type": "text"
+                },
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "samples/no-main-project.zip"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/submissions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "submissions"
+              ]
+            },
+            "description": "Файл сохранён, но проверка main провалена: статус FAILED. Выберите файл samples/no-main-project.zip."
+          }
+        },
+        {
+          "name": "03 Сдать пустой файл (0 КБ)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 201\", () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Отчёт FAILED\", () => pm.expect(body.report.status).to.eql(\"FAILED\"));",
+                  "pm.test(\"Проверка пустоты провалена\", () => pm.expect(body.report.details[0]).to.include(\"[FAIL]\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "studentName",
+                  "value": "Clara",
+                  "type": "text"
+                },
+                {
+                  "key": "assignmentId",
+                  "value": "{{assignmentId}}",
+                  "type": "text"
+                },
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "samples/empty.txt"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/submissions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "submissions"
+              ]
+            },
+            "description": "Store принимает любой файл, а Analyze отклоняет пустой: все проверки FAILED. Выберите файл samples/empty.txt."
+          }
+        },
+        {
+          "name": "04 Повторный анализ сдачи",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Отчёт по той же сдаче\", () => pm.expect(pm.response.json().report.submissionId).to.eql(pm.collectionVariables.get(\"submissionId\")));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/submissions/{{submissionId}}/analyze",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "submissions",
+                "{{submissionId}}",
+                "analyze"
+              ]
+            },
+            "description": "Шлюз берёт файл из Store и заново отправляет в Analyze. Отчёт перезаписывается. Сначала выполните запрос 01."
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Отчёты для преподавателя",
+      "item": [
+        {
+          "name": "05 Отчёт по сдаче",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Есть статус\", () => pm.expect(pm.response.json().status).to.be.oneOf([\"SUCCESS\", \"FAILED\"]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/submissions/{{submissionId}}/report",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "submissions",
+                "{{submissionId}}",
+                "report"
+              ]
+            },
+            "description": "Отчёт одной сдачи (id берётся из переменной submissionId)."
+          }
+        },
+        {
+          "name": "06 Отчёты по заданию и сводка",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Есть сдачи\", () => pm.expect(body.total).to.be.above(0));",
+                  "pm.test(\"Сводка сходится\", () => pm.expect(body.successful + body.failed).to.eql(body.total));",
+                  "pm.test(\"Список отчётов совпадает с total\", () => pm.expect(body.reports.length).to.eql(body.total));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/assignments/{{assignmentId}}/reports",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "assignments",
+                "{{assignmentId}}",
+                "reports"
+              ]
+            },
+            "description": "Запрос преподавателя: все отчёты задания и сводка total / successful / failed."
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Ошибки запросов",
+      "item": [
+        {
+          "name": "07 Сдача без файла",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Код ошибки INVALID_REQUEST\", () => pm.expect(pm.response.json().code).to.eql(\"INVALID_REQUEST\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "studentName",
+                  "value": "Anna",
+                  "type": "text"
+                },
+                {
+                  "key": "assignmentId",
+                  "value": "{{assignmentId}}",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/submissions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "submissions"
+              ]
+            },
+            "description": "Ожидается 400 INVALID_REQUEST: поле file обязательно."
+          }
+        },
+        {
+          "name": "08 Сдача с пустым именем студента",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Код ошибки VALIDATION_ERROR\", () => pm.expect(pm.response.json().code).to.eql(\"VALIDATION_ERROR\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "studentName",
+                  "value": " ",
+                  "type": "text"
+                },
+                {
+                  "key": "assignmentId",
+                  "value": "{{assignmentId}}",
+                  "type": "text"
+                },
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "samples/good-project.zip"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/submissions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "submissions"
+              ]
+            },
+            "description": "Валидацию выполняет Store, шлюз передаёт ошибку клиенту. Выберите файл samples/good-project.zip."
+          }
+        },
+        {
+          "name": "09 Некорректный id в пути",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Код ошибки VALIDATION_ERROR\", () => pm.expect(pm.response.json().code).to.eql(\"VALIDATION_ERROR\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/submissions/abc/report",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "submissions",
+                "abc",
+                "report"
+              ]
+            },
+            "description": "Ожидается 400 VALIDATION_ERROR: abc не UUID."
+          }
+        },
+        {
+          "name": "10 Отчёт неизвестной сдачи",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Код ошибки REPORT_NOT_FOUND\", () => pm.expect(pm.response.json().code).to.eql(\"REPORT_NOT_FOUND\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/submissions/{{unknownId}}/report",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "submissions",
+                "{{unknownId}}",
+                "report"
+              ]
+            },
+            "description": "Ожидается 404 REPORT_NOT_FOUND: ошибка пришла из Analyze и передана без изменений."
+          }
+        },
+        {
+          "name": "11 Повторный анализ неизвестной сдачи",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Код ошибки SUBMISSION_NOT_FOUND\", () => pm.expect(pm.response.json().code).to.eql(\"SUBMISSION_NOT_FOUND\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/submissions/{{unknownId}}/analyze",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "submissions",
+                "{{unknownId}}",
+                "analyze"
+              ]
+            },
+            "description": "Ожидается 404 SUBMISSION_NOT_FOUND: шлюз спросил Store и тот не нашёл сдачу."
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Падение сервисов (вручную)",
+      "item": [
+        {
+          "name": "12 Сдача при остановленном Analyze",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 503\", () => pm.response.to.have.status(503));",
+                  "pm.test(\"Код ошибки ANALYSIS_UNAVAILABLE\", () => pm.expect(pm.response.json().code).to.eql(\"ANALYSIS_UNAVAILABLE\"));",
+                  "pm.test(\"В сообщении есть id сдачи\", () => pm.expect(pm.response.json().message).to.match(/id=[0-9a-f-]{36}/));",
+                  "const match = pm.response.json().message.match(/id=([0-9a-f-]{36})/);",
+                  "if (match) { pm.collectionVariables.set(\"submissionId\", match[1]); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "studentName",
+                  "value": "Dina",
+                  "type": "text"
+                },
+                {
+                  "key": "assignmentId",
+                  "value": "{{assignmentId}}",
+                  "type": "text"
+                },
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "samples/good-project.zip"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/submissions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "submissions"
+              ]
+            },
+            "description": "СНАЧАЛА в терминале: docker compose stop file-analysis-service. Файл сохранится в Store, клиент получит 503 с id сдачи. ПОТОМ: docker compose start file-analysis-service, подождать healthy и выполнить запрос 04 (повторный анализ). Выберите файл samples/good-project.zip."
+          }
+        },
+        {
+          "name": "13 Сдача при остановленном Store",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 503\", () => pm.response.to.have.status(503));",
+                  "pm.test(\"Код ошибки STORE_UNAVAILABLE\", () => pm.expect(pm.response.json().code).to.eql(\"STORE_UNAVAILABLE\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "studentName",
+                  "value": "Egor",
+                  "type": "text"
+                },
+                {
+                  "key": "assignmentId",
+                  "value": "{{assignmentId}}",
+                  "type": "text"
+                },
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "samples/good-project.zip"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/submissions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "submissions"
+              ]
+            },
+            "description": "СНАЧАЛА в терминале: docker compose stop file-storing-service. Ничего не сохраняется и анализ не запускается, клиент получает 503. ПОТОМ: docker compose start file-storing-service. Выберите файл samples/good-project.zip."
+          }
+        }
+      ]
+    }
+  ]
+}

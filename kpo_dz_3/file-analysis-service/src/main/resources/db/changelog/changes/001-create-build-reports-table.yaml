@@ -1,0 +1,50 @@
+databaseChangeLog:
+  - changeSet:
+      id: 001-create-build-reports-table
+      author: kpo_dz_3
+      changes:
+        - createTable:
+            tableName: build_reports
+            columns:
+              - column:
+                  name: id
+                  type: uuid
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: submission_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+                    unique: true
+              - column:
+                  name: student_name
+                  type: varchar(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: assignment_id
+                  type: varchar(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: success
+                  type: boolean
+                  constraints:
+                    nullable: false
+              - column:
+                  name: status
+                  type: varchar(20)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: details
+                  type: varchar(4000)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: analyzed_at
+                  type: timestamp with time zone
+                  constraints:
+                    nullable: false
