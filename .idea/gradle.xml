@@ -9,11 +9,10 @@
         <option name="modules">
           <set>
             <option value="$PROJECT_DIR$" />
-            <option value="$PROJECT_DIR$/modules" />
-            <option value="$PROJECT_DIR$/modules/practise-10" />
-            <option value="$PROJECT_DIR$/modules/practise-10-res" />
-            <option value="$PROJECT_DIR$/modules/practise-10-res/gateway" />
-            <option value="$PROJECT_DIR$/modules/practise-10-res/telegram-service" />
+            <option value="$PROJECT_DIR$/kpo_dz_3" />
+            <option value="$PROJECT_DIR$/kpo_dz_3/file-analysis-service" />
+            <option value="$PROJECT_DIR$/kpo_dz_3/file-storing-service" />
+            <option value="$PROJECT_DIR$/kpo_dz_3/gateway" />
           </set>
         </option>
       </GradleProjectSettings>
