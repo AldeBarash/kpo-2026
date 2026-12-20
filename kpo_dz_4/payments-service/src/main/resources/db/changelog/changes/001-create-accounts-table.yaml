@@ -1,0 +1,21 @@
+databaseChangeLog:
+  - changeSet:
+      id: 001-create-accounts-table
+      author: kpo_dz_4
+      changes:
+        - createTable:
+            tableName: accounts
+            columns:
+              - column:
+                  name: user_id
+                  type: bigint
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: balance
+                  type: numeric(19,2)
+                  constraints:
+                    nullable: false
+        - sql:
+            sql: ALTER TABLE accounts ADD CONSTRAINT balance_non_negative CHECK (balance >= 0)

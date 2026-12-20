@@ -1,0 +1,16 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: gateway
+
+gateway:
+  payments-url: ${PAYMENTS_URL:http://localhost:8083}
+  orders-url: ${ORDERS_URL:http://localhost:8084}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health

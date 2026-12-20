@@ -1,0 +1,13 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:orders;DB_CLOSE_DELAY=-1
+    username: sa
+    password: ""
+  kafka:
+    listener:
+      auto-startup: false
+
+orders:
+  outbox:
+    interval-ms: 3600000
+    initial-delay-ms: 3600000
